@@ -2,12 +2,14 @@ package com.dailygoals;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.OverlayPanel;
+import net.runelite.client.ui.overlay.components.ComponentConstants;
 import net.runelite.client.ui.overlay.components.ComponentOrientation;
 import net.runelite.client.ui.overlay.components.ImageComponent;
 import net.runelite.client.ui.overlay.components.LineComponent;
@@ -63,8 +65,16 @@ class DailyGoalsOverlay extends OverlayPanel
 
 		iconTextSplitPanel.getChildren().clear();
 
-		// RS small font, so the overlay isn't huge
-		graphics.setFont(FontManager.getRunescapeSmallFont());
+		// RS small font, so the overlay isn't huge, unless another size is set. A bigger font gets a wider box
+		Font font = FontManager.getRunescapeSmallFont();
+		int textSize = config.overlayFontSize();
+		if (textSize > 0 && textSize != DailyGoalsConfig.NORMAL_TEXT_SIZE)
+		{
+			font = font.deriveFont((float) textSize);
+		}
+		graphics.setFont(font);
+		panelComponent.setPreferredSize(new Dimension(
+			Math.max(ComponentConstants.STANDARD_WIDTH, Math.round(ComponentConstants.STANDARD_WIDTH * font.getSize2D() / DailyGoalsConfig.NORMAL_TEXT_SIZE)), 0));
 
 		final SplitComponent textSplit = SplitComponent.builder()
 			.first(line(config.overlayTopLine(), status))

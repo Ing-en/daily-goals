@@ -170,6 +170,36 @@ public interface DailyGoalsConfig extends Config
 	}
 
 	@RequiredArgsConstructor
+	enum InfoboxStyle
+	{
+		ICON("Icon and number"),
+		FILL("Green fill");
+
+		private final String label;
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
+	@RequiredArgsConstructor
+	enum FillDirection
+	{
+		BOTTOM_TO_TOP("Bottom to top"),
+		LEFT_TO_RIGHT("Left to right");
+
+		private final String label;
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
+	@RequiredArgsConstructor
 	enum CompletedInfobox
 	{
 		TEXT("Done text"),
@@ -185,6 +215,9 @@ public interface DailyGoalsConfig extends Config
 		}
 	}
 
+	/** Point size of RuneLite's fonts; the text size settings leave the text alone at this size. */
+	int NORMAL_TEXT_SIZE = 16;
+
 	@ConfigSection(
 		name = "Reset",
 		description = "When goals start over and what carries over",
@@ -194,10 +227,31 @@ public interface DailyGoalsConfig extends Config
 
 	@ConfigSection(
 		name = "Display",
-		description = "Overlays, infoboxes, notifications and chat messages",
+		description = "What shows for each goal, and how amounts are written",
 		position = 1
 	)
 	String displaySection = "display";
+
+	@ConfigSection(
+		name = "Infoboxes",
+		description = "How goal infoboxes look",
+		position = 2
+	)
+	String infoboxSection = "infoboxes";
+
+	@ConfigSection(
+		name = "Overlays",
+		description = "What goal overlays show and how big their text is",
+		position = 3
+	)
+	String overlaySection = "overlays";
+
+	@ConfigSection(
+		name = "Notifications",
+		description = "Notifications and chat messages for goals",
+		position = 4
+	)
+	String notificationSection = "notifications";
 
 	@ConfigItem(
 		keyName = "resetTime",
@@ -303,24 +357,11 @@ public interface DailyGoalsConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "completedInfobox",
-		name = "Completed infobox",
-		description = "What a goal's infobox shows once it's reached: the green Done (or +10K over) text,"
-			+ " just the icon, or a checkmark over the icon. The tooltip still has the numbers",
-		section = displaySection,
-		position = 3
-	)
-	default CompletedInfobox completedInfobox()
-	{
-		return CompletedInfobox.TEXT;
-	}
-
-	@ConfigItem(
 		keyName = "paceColors",
 		name = "Pace colours",
 		description = "Turn the progress bar amber when you're behind the pace needed to finish by the reset",
 		section = displaySection,
-		position = 4
+		position = 3
 	)
 	default boolean paceColors()
 	{
@@ -328,11 +369,64 @@ public interface DailyGoalsConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "infoboxStyle",
+		name = "Style",
+		description = "Icon and number: the goal's icon with the amount left (or percent done)."
+			+ " Green fill: no icon or number, the box fills up green as you get closer to the goal."
+			+ " The tooltip has the numbers either way",
+		section = infoboxSection,
+		position = 0
+	)
+	default InfoboxStyle infoboxStyle()
+	{
+		return InfoboxStyle.ICON;
+	}
+
+	@ConfigItem(
+		keyName = "fillDirection",
+		name = "Fill direction",
+		description = "Which way the Green fill style fills the box",
+		section = infoboxSection,
+		position = 1
+	)
+	default FillDirection fillDirection()
+	{
+		return FillDirection.BOTTOM_TO_TOP;
+	}
+
+	@ConfigItem(
+		keyName = "completedInfobox",
+		name = "When complete",
+		description = "What a goal's infobox shows once it's reached: the green Done (or +10K over) text,"
+			+ " just the icon, or a checkmark over the icon. The tooltip still has the numbers",
+		section = infoboxSection,
+		position = 2
+	)
+	default CompletedInfobox completedInfobox()
+	{
+		return CompletedInfobox.TEXT;
+	}
+
+	@Range(min = 8, max = 32)
+	@Units(Units.PIXELS)
+	@ConfigItem(
+		keyName = "infoboxFontSize",
+		name = "Text size",
+		description = "Size of the number on infoboxes. 16 is RuneLite's normal size",
+		section = infoboxSection,
+		position = 3
+	)
+	default int infoboxFontSize()
+	{
+		return NORMAL_TEXT_SIZE;
+	}
+
+	@ConfigItem(
 		keyName = "overlayTopLine",
-		name = "Overlay top line",
+		name = "Top line",
 		description = "What the top line of each goal's overlay shows",
-		section = displaySection,
-		position = 5
+		section = overlaySection,
+		position = 0
 	)
 	default DisplayLine overlayTopLine()
 	{
@@ -341,22 +435,36 @@ public interface DailyGoalsConfig extends Config
 
 	@ConfigItem(
 		keyName = "overlayBottomLine",
-		name = "Overlay bottom line",
+		name = "Bottom line",
 		description = "What the bottom line of each goal's overlay shows",
-		section = displaySection,
-		position = 6
+		section = overlaySection,
+		position = 1
 	)
 	default DisplayLine overlayBottomLine()
 	{
 		return DisplayLine.LEFT;
 	}
 
+	@Range(min = 8, max = 32)
+	@Units(Units.PIXELS)
+	@ConfigItem(
+		keyName = "overlayFontSize",
+		name = "Text size",
+		description = "Size of the text on overlays. 16 is the normal size, like the XP Tracker",
+		section = overlaySection,
+		position = 2
+	)
+	default int overlayFontSize()
+	{
+		return NORMAL_TEXT_SIZE;
+	}
+
 	@ConfigItem(
 		keyName = "notifyComplete",
 		name = "Notify when done",
 		description = "Send a notification when a goal is reached",
-		section = displaySection,
-		position = 7
+		section = notificationSection,
+		position = 0
 	)
 	default Notification notifyComplete()
 	{
@@ -368,8 +476,8 @@ public interface DailyGoalsConfig extends Config
 		name = "Notify at 50% / 75%",
 		description = "Send a notification when a goal is half and three quarters done"
 			+ " (a chat message is posted either way when chat messages are on)",
-		section = displaySection,
-		position = 8
+		section = notificationSection,
+		position = 1
 	)
 	default Notification notifyMilestones()
 	{
@@ -380,8 +488,8 @@ public interface DailyGoalsConfig extends Config
 		keyName = "chatMessages",
 		name = "Chat messages",
 		description = "Post a chat message at 50% / 75%, when a goal is reached and when goals reset",
-		section = displaySection,
-		position = 9
+		section = notificationSection,
+		position = 2
 	)
 	default boolean chatMessages()
 	{

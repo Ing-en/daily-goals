@@ -45,10 +45,20 @@ In game, each goal can have:
 - **Show**: infoboxes, overlays or both.
 - **Values**: amounts as XP / count, or as a percentage of the goal. Applies to infoboxes and the overlay's Done, Left and Pace lines.
 - **Hide when complete**: hide the overlay, the infobox or both once a goal is reached.
-- **Completed infobox**: what a reached goal's infobox shows: the green Done (or +10K) text, just the icon, or a checkmark over the icon.
 - **Pace colours**: the progress bar turns amber when you're behind pace.
-- **Overlay lines**: Done, Left, Goal, Progress, XP/h, Done in or Pace.
-- **Notifications**: when a goal is done, and optionally at 50% / 75%.
+
+**Infoboxes**
+- **Style**: the goal's icon with its number, or Green fill: no icon or number, the box fills up green as you get closer to the goal.
+- **Fill direction**: Green fill goes bottom to top or left to right.
+- **When complete**: the green Done (or +10K) text, just the icon, or a checkmark over the icon.
+- **Text size**: size of the number; 16 is RuneLite's normal size.
+
+**Overlays**
+- **Top line** / **Bottom line**: Done, Left, Goal, Progress, XP/h, Done in or Pace.
+- **Text size**: 16 is the normal size; a bigger size makes the box wider.
+
+**Notifications**
+- **Notify when done**, and optionally at 50% / 75%.
 - **Chat messages**
 
 ## How it counts

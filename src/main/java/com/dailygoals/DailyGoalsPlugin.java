@@ -29,6 +29,7 @@ import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.ProfileChanged;
@@ -86,6 +87,9 @@ public class DailyGoalsPlugin extends Plugin
 
 	@Inject
 	private InfoBoxManager infoBoxManager;
+
+	@Inject
+	private RuneLiteConfig runeLiteConfig;
 
 	@Inject
 	private ClientToolbar clientToolbar;
@@ -752,23 +756,22 @@ public class DailyGoalsPlugin extends Plugin
 			}
 			wanted.add(goal.getId());
 
-			GoalStatus status = status(goal.getId());
-			boolean checked = config.completedInfobox() == DailyGoalsConfig.CompletedInfobox.CHECKMARK
-				&& status != null && status.isComplete();
 			DailyGoalsInfoBox infoBox = infoBoxes.get(goal.getId());
-			if (infoBox == null)
+			boolean added = infoBox == null;
+			if (added)
 			{
-				infoBox = new DailyGoalsInfoBox(checked ? Checkmark.over(icon) : icon, this, config, goal.getId(), key);
-				infoBox.setChecked(checked);
+				infoBox = new DailyGoalsInfoBox(icon, this, config, goal.getId());
 				infoBoxes.put(goal.getId(), infoBox);
+			}
+			// A new icon, a setting or the progress changed what the box shows
+			boolean redrawn = infoBox.redraw(icon, runeLiteConfig.infoBoxSize(),
+				runeLiteConfig.infoboxFont().getFont(), runeLiteConfig.infoBoxTextOutline());
+			if (added)
+			{
 				infoBoxManager.addInfoBox(infoBox);
 			}
-			else if (!key.equals(infoBox.getIconTarget()) || checked != infoBox.isChecked())
+			else if (redrawn)
 			{
-				// The goal now counts something else, or was just reached or reset; show the right icon
-				infoBox.setImage(checked ? Checkmark.over(icon) : icon);
-				infoBox.setIconTarget(key);
-				infoBox.setChecked(checked);
 				infoBoxManager.updateInfoBoxImage(infoBox);
 			}
 		}

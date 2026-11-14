@@ -1,14 +1,17 @@
 package com.dailygoals;
 
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.image.BufferedImage;
-import lombok.Getter;
-import lombok.Setter;
+import javax.annotation.Nullable;
 import net.runelite.client.ui.overlay.infobox.InfoBox;
 
 /**
  * Shows the XP or count left for one goal (or the percent done), or how far past it you are ("+10K").
  * Once it's reached it can show just the icon, or a checkmark over it; see {@link DailyGoalsConfig#completedInfobox()}.
+ * <p>
+ * With the Green fill style or a text size set, the plugin draws the whole box itself
+ * ({@link InfoBoxArt}), since RuneLite's infobox text has one font and size for every plugin.
  */
 class DailyGoalsInfoBox extends InfoBox
 {
@@ -16,39 +19,94 @@ class DailyGoalsInfoBox extends InfoBox
 	private final DailyGoalsConfig config;
 	private final String goalId;
 
-	/** {@link Goal#targetKey()} the image was made for, so a changed goal gets a new icon. */
-	@Getter
-	@Setter
-	private String iconTarget;
+	/** Everything the current image was drawn from, so it's only redrawn when something changes. */
+	private String drawnFrom;
 
-	/** Whether the image shown is the icon with a checkmark drawn over it. */
-	@Getter
-	@Setter
-	private boolean checked;
-
-	DailyGoalsInfoBox(BufferedImage image, DailyGoalsPlugin plugin, DailyGoalsConfig config, String goalId, String iconTarget)
+	DailyGoalsInfoBox(BufferedImage icon, DailyGoalsPlugin plugin, DailyGoalsConfig config, String goalId)
 	{
-		super(image, plugin);
+		super(icon, plugin);
 		this.plugin = plugin;
 		this.config = config;
 		this.goalId = goalId;
-		this.iconTarget = iconTarget;
+	}
+
+	/**
+	 * Redraw the image if the icon, settings or progress it shows changed.
+	 *
+	 * @param boxSize RuneLite's infobox size
+	 * @param font    RuneLite's infobox font
+	 * @param outline whether RuneLite outlines infobox text
+	 * @return whether the image changed, so the infobox manager has to rescale it
+	 */
+	boolean redraw(BufferedImage icon, int boxSize, Font font, boolean outline)
+	{
+		GoalStatus status = plugin.status(goalId);
+		boolean fill = config.infoboxStyle() == DailyGoalsConfig.InfoboxStyle.FILL;
+		int textSize = customTextSize();
+		boolean horizontal = config.fillDirection() == DailyGoalsConfig.FillDirection.LEFT_TO_RIGHT;
+		boolean checked = status != null && status.isComplete()
+			&& config.completedInfobox() == DailyGoalsConfig.CompletedInfobox.CHECKMARK;
+		// Fill height in whole percent, so it isn't redrawn on every XP drop
+		int fillPercent = fill && status != null ? (int) Math.min(100, Math.floor(status.percent())) : 0;
+		String text = fill || textSize == 0 ? null : text(status);
+		Color textColor = getTextColor();
+
+		String from = System.identityHashCode(icon) + "|" + fill + "|" + horizontal + "|" + textSize + "|" + checked + "|" + fillPercent
+			+ "|" + text + "|" + textColor + "|" + boxSize + "|" + font + "|" + outline;
+		if (from.equals(drawnFrom))
+		{
+			return false;
+		}
+		drawnFrom = from;
+
+		if (fill)
+		{
+			setImage(InfoBoxArt.fill(boxSize, fillPercent / 100.0, horizontal, checked));
+		}
+		else if (textSize != 0)
+		{
+			setImage(InfoBoxArt.iconWithText(icon, boxSize, checked, text, textColor, font.deriveFont((float) textSize), outline));
+		}
+		else
+		{
+			setImage(checked ? Checkmark.over(icon) : icon);
+		}
+		return true;
 	}
 
 	@Override
 	public String getText()
 	{
-		GoalStatus status = plugin.status(goalId);
+		// Drawn into the image instead, or left out in the Green fill style
+		if (config.infoboxStyle() == DailyGoalsConfig.InfoboxStyle.FILL || customTextSize() != 0)
+		{
+			return null;
+		}
+		return text(plugin.status(goalId));
+	}
+
+	/**
+	 * The infobox text size setting, or 0 at the normal size, where RuneLite draws the text itself.
+	 */
+	private int customTextSize()
+	{
+		int size = config.infoboxFontSize();
+		return size <= 0 || size == DailyGoalsConfig.NORMAL_TEXT_SIZE ? 0 : size;
+	}
+
+	@Nullable
+	private String text(@Nullable GoalStatus status)
+	{
 		if (status == null)
+		{
+			return null;
+		}
+		if (status.isComplete() && config.completedInfobox() != DailyGoalsConfig.CompletedInfobox.TEXT)
 		{
 			return null;
 		}
 		// The Values setting: XP / count left, or percent done
 		boolean percent = config.valueFormat() == DailyGoalsConfig.ValueFormat.PERCENT;
-		if (status.isComplete() && config.completedInfobox() != DailyGoalsConfig.CompletedInfobox.TEXT)
-		{
-			return null;
-		}
 		if (status.getOver() > 0)
 		{
 			return "+" + (percent ? Formats.shortPercent(status.getOver(), status.getTarget()) : Formats.shortNumber(status.getOver()));
